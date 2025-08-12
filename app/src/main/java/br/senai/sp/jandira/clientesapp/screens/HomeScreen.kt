@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
@@ -37,6 +38,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,10 +53,31 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.senai.sp.jandira.clientesapp.R
+import br.senai.sp.jandira.clientesapp.model.Cliente
+import br.senai.sp.jandira.clientesapp.service.RetrofitFactory
 import br.senai.sp.jandira.clientesapp.ui.theme.ClientesAppTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import retrofit2.await
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
+
+    //Criar uma instância do RetrofitFactory
+    val clienteApi = RetrofitFactory().getClienteService()
+
+    //Criar uma variável de estado para
+    // armazenar a lista de clientes da Api
+    var clientes by remember {
+        mutableStateOf(listOf<Cliente>())
+    }
+
+    LaunchedEffect(Dispatchers.IO) {
+        clientes = clienteApi.exibirTodos().await()
+        println(clientes)
+    }
+
     Scaffold(
         topBar = {
             BarraDeTitulo()
@@ -81,8 +108,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 )
             }
             LazyColumn {
-                items(count = 10){
-                    ClienteCard()
+                items(clientes) { cliente ->
+                    ClienteCard(cliente)
                 }
             }
         }
@@ -91,7 +118,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ClienteCard(modifier: Modifier = Modifier) {
+fun ClienteCard(cliente: Cliente) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -115,11 +142,11 @@ fun ClienteCard(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ){
             Column {
-                Text(text = "Nome do Cliente",
+                Text(text = cliente.nome,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "E-mail do Cliente",
+                    text = cliente.email,
                     fontSize = 12.sp)
             }
             Icon(
@@ -135,7 +162,7 @@ fun ClienteCard(modifier: Modifier = Modifier) {
 @Composable
 private fun ClienteCardPreview() {
     ClientesAppTheme {
-        ClienteCard()
+        ClienteCard(Cliente())
     }
 }
 
